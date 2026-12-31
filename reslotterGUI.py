@@ -83,6 +83,8 @@ def Init(args):
 
 
 def LoadMovesetMode():
+    if not config["DEFAULT"]["MovesetMode"]:
+        CreateConfig()
     MovesetMode = config["DEFAULT"]["MovesetMode"]
     if (MovesetMode == ""):
         root.MovesetMode = False
@@ -329,6 +331,8 @@ class CreateToolTip(object):
             tw.destroy()
 
 def CreateMainWindow():
+    root.strMovesetSlot = StringVar(name="None")
+
     root.deiconify()
     root.header = Label(root, text="", bd=1, relief=SUNKEN, anchor=N)
     root.header.pack(side = TOP, fill=X)
@@ -401,7 +405,6 @@ def CreateMainWindow():
     "\nIf you are adding mods (ie Knuckles Alt #2), you'll want to set this to that alt's number (ie 2)"
     )
 
-
     redirectheader = Label(root, text="CSS Redirect", bd=1, relief=SUNKEN, anchor=N)
     redirectheader.pack(side = BOTTOM, fill=X)
     frame = Frame(root)
@@ -447,10 +450,11 @@ def CreateMainWindow():
     'Creates a new folder called "[Mod name] [slots] when changing slots.'
     '\nIf False, this will overwrite the current folder when changing slots, not entirely recommended...')
 
-    root.frameMoveset = Frame(root)
-    root.frameCombos.pack(padx=5)
+    frameMoveset = Frame(root)
+    frameMoveset.pack(side = TOP)
+    #root.frameCombos.pack(padx=5)
         
-    labelMoveset = Label(frameMoveset,text="Moveset Base:",width = 6)
+    labelMoveset = Label(frameMoveset,text="Moveset Base:",width = 12)
     labelMoveset.pack(side = LEFT)
 
     movesetLabel_ttp = CreateToolTip(labelMoveset, \
@@ -466,22 +470,20 @@ def CreateMainWindow():
 
     comboMovesetSlot = ttk.Combobox(frameMoveset,textvar=root.strMovesetSlot, width = 8)
     movesetSlots = []
+    movesetSlots.append("None")
     m=0
-    for m in range(root.maxSlots):
-        if m == 0:
-            movesetSlots.append("None")
-        elif m > 7:
-            textSlot = "c%02d" % m
-            #add + to additional slots
-            movesetSlots.append(textSlot)
+    #root.maxSlots
+    for m in range(8,root.maxSlots):
+        textSlot = "c%02d" % m
+        #add + to additional slots
+        movesetSlots.append(textSlot)
 
-    comboMovesetSlot['values'] = shares
-    comboMovesetSlot.current("None")
-    strMovesetSlot.trace_add('write',OnMovesetSlotChange)
+    comboMovesetSlot['values'] = movesetSlots
+    comboMovesetSlot.current(0)
+    root.strMovesetSlot.trace_add('write',OnMovesetSlotChange)
     comboMovesetSlot.pack(side = LEFT)
     #root.UImovesetslot.append(comboMovesetSlot)
-
-
+    
     #Menubar
     root.menubar = Menu(root)
     root.filemenu = Menu(root.menubar, tearoff=0)
@@ -571,7 +573,6 @@ def RefreshSlotWindow():
     root.UIshares = []
     root.strTargets = {}
     root.strShares = {}
-    root.strMovesetSlot = "None"
 
     reslotText = "normal" if (root.currentFighter != "all") else "disabled"
     root.reslotButton["state"]=reslotText
@@ -645,7 +646,7 @@ def RefreshSlotWindow():
     root.configButton.config(text=configText)
 
 
-    root.minsize(250, 180+len(root.UItargets)*30)
+    root.minsize(250, 200+len(root.UItargets)*30)
 
 
 def Reslot():
@@ -759,7 +760,6 @@ def RunReslotter(onlyConfig=False):
     sources=[""]*len(root.UIsources)
     targets=[""]*len(root.UItargets)
     shares=[""]*len(root.UIshares)
-    movesetbase = "c00" if root.strMovesetSlot == "None" else root.strMovesetSlot
     usesAdditional=False
 
     targetName = ""
@@ -899,6 +899,7 @@ def SubCall(fighters,onlyConfig,sources,targets,shares,exclude,clone):
         reslotter.init(root.hashes,root.searchDir,onlyConfig)
 
     succeeded=False
+    movesetbase = "c00" if root.strMovesetSlot == "None" else root.strMovesetSlot
     for fighter in fighters:
         if fighter == "all":
             continue
